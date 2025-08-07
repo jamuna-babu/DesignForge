@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Generated Layout Editor</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+      }
+      #template-container {
+        position: relative;
+        width: 656px; /* Width from JSON */
+        height: 974px; /* Height from JSON */
+        border: 1px solid #ddd;
+      }
+      #background-image {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .editable-text {
+        position: absolute;
+        color: #000000; /* Default color */
+        font-size: 16px;
+        font-family: "Arial", sans-serif;
+        white-space: nowrap;
+      }
+      .title {
+        font-size: 44px;
+        font-family: "Comic Sans MS", sans-serif;
+        font-weight: bold;
+      }
+      .subtitle {
+        font-size: 16px;
+        font-family: "Nalbari", sans-serif;
+      }
+      .clamped {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #save-btn {
+        margin-top: 20px;
+        padding: 10px;
+        background-color: #4caf50;
+        color: white;
+        border: none;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Dynamic Template Editor</h1>
+
+    <!-- Template Container -->
+    <div id="template-container">
+      <img
+        id="background-image"
+        src="{{ url_for('static', filename='images/background_img.jpeg') }}"
+        alt="Background Image"
+      />
+
+      <!-- Editable Title and Subtitle will be inserted here by JS -->
+    </div>
+
+    <button id="save-btn">Save Image</button>
+
+    <script>
+          // Layout data passed from Flask (JSON)
+          const layoutData = {{ layout | tojson }};
+          print(layoutData,"generate ------------------------- template")
+          // Dynamically create editable title and subtitle based on JSON
+          const container = document.getElementById("template-container");
+
+          // Function to create text fields based on JSON data
+          function createEditableText(data) {
+            console.log(data,"dataa")
+            const textElement = document.createElement("div");
+            textElement.classList.add("editable-text");
+            textElement.contentEditable = true;
+            textElement.style.top = `${data.positions.y}px`;
+            textElement.style.left = `${data.positions.x}px`;
+            textElement.style.fontSize = data.font_size ? `${data.font_size}px` : "16px";
+            textElement.style.fontFamily = data.font_family ? data.font_family : "Arial";
+            textElement.style.color = data.color ? data.color : "#000000";
+            textElement.innerText = data.text || "Head copy";
+            textElement.border = "0.5px solid black";
+             if (data.max_lines) {
+        // Ensure the div shows a maximum of `max_lines` lines
+        textElement.style.webkitLineClamp = data.max_lines; // Set the max lines
+        textElement.classList.add("clamped"); // Apply clamped class for truncation
+      }
+            return textElement;
+          }
+
+          console.log(layoutData,"layoutData after")
+
+          // Render the title and subtitle
+          const titleData = layoutData.widget.text_styles.title;
+          const subtitleData = layoutData.widget.text_styles.subtitle;
+          const descriptionData = layoutData.widget.text_styles.description
+
+          const titleElement = createEditableText(titleData);
+          titleElement.classList.add("title"); // Apply specific title styles
+          container.appendChild(titleElement);
+
+          const subtitleElement = createEditableText(subtitleData);
+          subtitleElement.classList.add("subtitle"); // Apply specific subtitle styles
+          container.appendChild(subtitleElement);
+
+             const descriptionElement = createEditableText(descriptionData);
+          descriptionElement.classList.add("subtitle"); // Apply specific subtitle styles
+          container.appendChild(descriptionElement);
+
+          // Save image logic
+          document.getElementById("save-btn").onclick = function () {
+            // Create a canvas element to draw the image and text
+            const canvas = document.createElement("canvas");
+            const ctx = canvas.getContext("2d");
+
+            // Set canvas size to match the template
+            canvas.width = 656;
+            canvas.height = 974;
+
+            // Load the background image
+            const backgroundImage = new Image();
+            backgroundImage.src = document.getElementById("background-image").src;
+
+            backgroundImage.onload = function () {
+              // Draw the background image
+              ctx.drawImage(backgroundImage, 0, 0, canvas.width, canvas.height);
+
+              // Draw the title and subtitle
+              ctx.font = `${titleData.size}px ${titleData.font}`;
+              ctx.fillStyle = titleData.color;
+              ctx.fillText(
+                titleElement.innerText,
+                titleData.positions.x,
+                titleData.positions.y
+              );
+
+              ctx.font = `${subtitleData.size}px ${subtitleData.font}`;
+              ctx.fillStyle = subtitleData.color;
+              ctx.fillText(
+                subtitleElement.innerText,
+                subtitleData.positions.x,
+                subtitleData.positions.y
+              );
+
+              // Convert canvas to image and download it
+              const dataUrl = canvas.toDataURL("image/png");
+              const link = document.createElement("a");
+              link.href = dataUrl;
+              link.download = "generated_template.png";
+              link.click();
+            };
+          };
+    </script>
+  </body>
+</html>
